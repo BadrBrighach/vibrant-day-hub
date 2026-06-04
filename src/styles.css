@@ -46,6 +46,12 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
+  --color-morning: var(--morning);
+  --color-afternoon: var(--afternoon);
+  --color-evening: var(--evening);
+  --color-sleep: var(--sleep);
+  --font-serif: "Instrument Serif", "DM Serif Display", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

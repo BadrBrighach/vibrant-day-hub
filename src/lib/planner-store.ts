@@ -7,6 +7,7 @@ export interface Task {
   title: string;
   period: Period;
   date: string; // YYYY-MM-DD
+  time?: string; // HH:MM (24h), optional
   done: boolean;
 }
 
@@ -75,13 +76,13 @@ export function useHydrated() {
 }
 
 export const plannerActions = {
-  addTask(title: string, period: Period, date: string) {
+  addTask(title: string, period: Period, date: string, time?: string) {
     ensureInit();
     state = {
       ...state,
       tasks: [
         ...state.tasks,
-        { id: crypto.randomUUID(), title, period, date, done: false },
+        { id: crypto.randomUUID(), title, period, date, time, done: false },
       ],
     };
     save();

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BarChart3, Calendar, Check, Moon, Plus, Trash2, X } from "lucide-react";
 import {
   addDays,
@@ -39,8 +39,15 @@ function Index() {
   const hydrated = useHydrated();
   const { tasks, sleep } = usePlanner();
   const [selected, setSelected] = useState<Date>(() => new Date());
+  // Re-sync to the user's real "today" after hydration (SSR can pick a different date/timezone).
+  useEffect(() => {
+    const now = new Date();
+    if (!isSameDay(now, selected)) setSelected(now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [addingFor, setAddingFor] = useState<Period | null>(null);
   const [draft, setDraft] = useState("");
+  const [draftTime, setDraftTime] = useState("");
   const [sleepOpen, setSleepOpen] = useState(false);
 
   const weekStart = useMemo(
@@ -63,8 +70,9 @@ function Index() {
       setAddingFor(null);
       return;
     }
-    plannerActions.addTask(v, period, dateKey);
+    plannerActions.addTask(v, period, dateKey, draftTime || undefined);
     setDraft("");
+    setDraftTime("");
     setAddingFor(null);
   }
 
@@ -167,7 +175,9 @@ function Index() {
                 </div>
 
                 <div className="mt-4 space-y-2">
-                  {list.map((t) => (
+                  {[...list]
+                    .sort((a, b) => (a.time ?? "99:99").localeCompare(b.time ?? "99:99"))
+                    .map((t) => (
                     <div
                       key={t.id}
                       className="group flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm"
@@ -183,14 +193,16 @@ function Index() {
                       >
                         {t.done && <Check className="h-3.5 w-3.5" />}
                       </button>
-                      <span
-                        className={cn(
-                          "flex-1 text-sm",
-                          t.done && "text-muted-foreground line-through",
+                      <div className={cn("flex-1 min-w-0", t.done && "text-muted-foreground")}>
+                        <span className={cn("text-sm", t.done && "line-through")}>
+                          {t.title}
+                        </span>
+                        {t.time && (
+                          <span className="ml-2 text-xs font-medium tabular-nums text-muted-foreground">
+                            {t.time}
+                          </span>
                         )}
-                      >
-                        {t.title}
-                      </span>
+                      </div>
                       <button
                         onClick={() => plannerActions.removeTask(t.id)}
                         className="opacity-0 transition group-hover:opacity-100"
@@ -213,15 +225,27 @@ function Index() {
                         autoFocus
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
-                        onBlur={() => commitAdd(p.key)}
                         placeholder={`Add to ${p.label.toLowerCase()}…`}
                         className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                       />
+                      <input
+                        type="time"
+                        value={draftTime}
+                        onChange={(e) => setDraftTime(e.target.value)}
+                        className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground outline-none focus:border-foreground"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background"
+                      >
+                        Add
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
                           setAddingFor(null);
                           setDraft("");
+                          setDraftTime("");
                         }}
                       >
                         <X className="h-4 w-4 text-muted-foreground" />
